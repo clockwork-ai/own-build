@@ -312,22 +312,22 @@ body{background:var(--bg);color:var(--ink)}
 .ink .wrap{position:relative}
 
 /* ---------- the signature: a panel edge clamped to a rail ----------
-   The part of this trade nobody photographs and everything depends on. Four
-   layers, 150 by 20, drawn in section: the rail running off to the right, the
-   anodised face of it, the mid clamp standing on it, and the dark edge of the
-   panel the clamp is holding down. The rail face is a pair of gradients rather
-   than a picture, so the extrusion lines stay straight at any size. */
+   The part of this trade nobody photographs and everything depends on, drawn
+   in section at 150 by 20: the dark edge of the panel on top, the anodised
+   rail under it with its extrusion line, the mid clamp bridging the two, and
+   the arm of the roof hook coming out under the rail. Four layers, no picture,
+   so it stays sharp at any size. */
 .br{display:block;position:relative;width:150px;height:20px;margin:0 0 20px;flex:none}
 .br i{position:absolute;display:block}
-.br .br-a{left:0;right:0;top:11px;height:7px;background-color:var(--rail2);
-  background-image:linear-gradient(to bottom,var(--rail) 1px,transparent 1px);
-  background-size:100% 3px;box-shadow:inset 0 0 0 1px var(--ink)}
-.br .br-b{left:0;right:0;top:0;height:4px;background:var(--glass)}
-.br .br-c{left:26px;top:4px;width:11px;height:7px;background:var(--acc)}
-.br .br-d{left:4px;top:18px;width:18px;height:2px;background:var(--rail)}
-.ink .br .br-a{box-shadow:inset 0 0 0 1px #E6EAEE}
+.br .br-b{left:0;right:0;top:0;height:5px;background:var(--glass)}
+.br .br-a{left:0;right:0;top:9px;height:7px;background:var(--rail2);
+  box-shadow:inset 0 1.5px 0 var(--rail),inset 0 -1.5px 0 var(--rail)}
+.br .br-c{left:26px;top:2px;width:12px;height:13px;background:var(--acc)}
+.br .br-d{left:6px;top:16px;width:16px;height:3px;background:var(--rail)}
 .ink .br .br-b{background:#E6EAEE}
+.ink .br .br-a{background:#6E7B85;box-shadow:inset 0 1.5px 0 #AAB4BC,inset 0 -1.5px 0 #AAB4BC}
 .ink .br .br-c{background:#8FC4DE}
+.ink .br .br-d{background:#AAB4BC}
 .sec__head .br,.phead .br{margin-bottom:16px}
 
 /* ---------- hero ---------- */
