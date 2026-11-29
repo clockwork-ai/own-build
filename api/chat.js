@@ -736,6 +736,17 @@ function cleanLine(value, max) {
 import { createHash } from "node:crypto";
 import { put } from "@vercel/blob";
 
+// lib/budget-question.mjs
+var BUDGET_QUESTION = {
+  question: "Foundation is \xA3995 to set up, then \xA399 a month. Or there's no setup fee and it's \xA3179 a month. Both have a 12-month minimum and no VAT added. Growth and Autopilot are priced on your call. If the work comes in, could you fit that in?",
+  helper: "A straight answer helps me. Saying no won't count against you.",
+  options: [
+    "Yes, that works for me",
+    "Maybe, once I can see it bringing in work",
+    "No, not right now"
+  ]
+};
+
 // lib/mail.ts
 import { connect as connectTls } from "node:tls";
 var SMTP_HOST = "smtp.gmail.com";
@@ -998,11 +1009,16 @@ function validateRegisterInterest(input, knownPage2) {
   const picked = Array.isArray(input.evenings) ? input.evenings : [];
   const evenings = EVENING_JOBS.filter((job) => picked.includes(job));
   const notes = cleanLine(typeof input.notes === "string" ? input.notes : "", 140);
+  const budget = cleanLine(typeof input.budget === "string" ? input.budget : "", 400);
   if (area.length < 2) return { ok: false, error: "Add the town or area you work in." };
   if (!website) return { ok: false, error: "Say whether you have a website." };
   if (!evenings.length) return { ok: false, error: "Pick at least one of quotes, chasing or paperwork." };
+  if (!BUDGET_QUESTION.options.includes(budget)) {
+    return { ok: false, error: "Say whether you're ready to spend on it." };
+  }
   const need = [
     "Clockwork Flow early access.",
+    `Ready to spend: ${budget}.`,
     `Works in ${area}.`,
     `Has a website: ${website}.`,
     `Evenings go on: ${evenings.join(", ")}.`,
@@ -1024,7 +1040,8 @@ function validateRegisterInterest(input, knownPage2) {
     `Has a website: ${website}`,
     `Evenings go on: ${evenings.join(", ")}`,
     alsoEmail ? `Email as well: ${alsoEmail}` : "",
-    `Notes: ${notes || "None"}`
+    `Notes: ${notes || "None"}`,
+    `Ready to spend: ${budget}`
   ].filter(Boolean).join("\n");
   return { ok: true, lead: { ...base.lead, summary } };
 }

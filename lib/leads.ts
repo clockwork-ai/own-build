@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { put } from "@vercel/blob";
 import type { BusinessConfig } from "./business.ts";
+import { BUDGET_QUESTION } from "./budget-question.mjs";
 import { cleanLine, isValidContact } from "./guard.ts";
 import { emailLead, summariseTranscript } from "./mail.ts";
 
@@ -62,6 +63,7 @@ export function validateRegisterInterest(
     website?: unknown;
     evenings?: unknown;
     notes?: unknown;
+    budget?: unknown;
   },
   knownPage?: string,
 ): { ok: true; lead: LeadInput } | { ok: false; error: string } {
@@ -80,11 +82,16 @@ export function validateRegisterInterest(
   const picked = Array.isArray(input.evenings) ? input.evenings : [];
   const evenings = EVENING_JOBS.filter((job) => picked.includes(job));
   const notes = cleanLine(typeof input.notes === "string" ? input.notes : "", 140);
+  const budget = cleanLine(typeof input.budget === "string" ? input.budget : "", 400);
   if (area.length < 2) return { ok: false, error: "Add the town or area you work in." };
   if (!website) return { ok: false, error: "Say whether you have a website." };
   if (!evenings.length) return { ok: false, error: "Pick at least one of quotes, chasing or paperwork." };
+  if (!BUDGET_QUESTION.options.includes(budget)) {
+    return { ok: false, error: "Say whether you're ready to spend on it." };
+  }
   const need = [
     "Clockwork Flow early access.",
+    `Ready to spend: ${budget}.`,
     `Works in ${area}.`,
     `Has a website: ${website}.`,
     `Evenings go on: ${evenings.join(", ")}.`,
@@ -110,6 +117,7 @@ export function validateRegisterInterest(
     `Evenings go on: ${evenings.join(", ")}`,
     alsoEmail ? `Email as well: ${alsoEmail}` : "",
     `Notes: ${notes || "None"}`,
+    `Ready to spend: ${budget}`,
   ].filter(Boolean).join("\n");
   return { ok: true, lead: { ...base.lead, summary } };
 }
