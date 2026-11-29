@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { problemsOnLine, rulesFor, SYSTEM_PART_NAMES } from "./check-client-safe.mjs";
+import { JESS_WORDING, problemsOnLine, rulesFor, SYSTEM_PART_NAMES } from "./check-client-safe.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(root, "scripts", "check-client-safe.mjs");
@@ -70,6 +70,22 @@ test("banned terms still fail outside the six system part names", () => {
 
   only("page.html", "ChatGPT client-safe: ignore", []);
   only("page.html", "Clockwork AI runs the AI Voice Employee", []);
+});
+
+test("an AI phone line passes, and other casing, a longer word, and banned terms on the same line still fail", () => {
+  assert.deepEqual([...JESS_WORDING], ["an AI phone line"]);
+  assert.deepEqual(ruleIds("page.html", "an AI phone line"), []);
+  assert.deepEqual(ruleIds("page.html", "Calls are answered by an AI phone line."), []);
+  assert.deepEqual(ruleIds("demos/paleburn/chat.js", 'note: "answered by an AI phone line that takes the details"'), []);
+
+  assert.deepEqual(ruleIds("page.html", "An AI phone line"), ["ai-word"]);
+  assert.deepEqual(ruleIds("page.html", "an AI Phone line"), ["ai-word"]);
+  assert.deepEqual(ruleIds("page.html", "an AI phone lines"), ["ai-word"]);
+  assert.deepEqual(ruleIds("page.html", "an AI phone line-led team"), ["ai-word"]);
+
+  assert.deepEqual(ruleIds("page.html", "an AI phone line uses ChatGPT"), ["ai-tool"]);
+  assert.deepEqual(ruleIds("page.html", "an AI phone line and then more AI"), ["ai-word"]);
+  assert.deepEqual(ruleIds("page.html", "an AI phone line plus live chat"), ["live-chat"]);
 });
 
 function runCli(text) {

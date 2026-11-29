@@ -8,9 +8,10 @@
 // Exits 1 if anything is found. To allow one line on purpose, put "client-safe: ignore" on it.
 // The same file lives in _Hub/tools (Drive) and in own-build/scripts (GitHub check). Keep them identical.
 //
-// Allowlist: the six system part names, matched as exact phrases (same capital letters, whole phrase).
+// Allowlist: seven exact phrases. Six are the system part names. The seventh is the Jess wording
+// the rules pack requires, "an AI phone line". Matched with the same capital letters, as a whole phrase.
 // A letter, digit, underscore or hyphen stuck to either side keeps the phrase in the line, so a longer
-// word is still checked. Any other banned word on that line still fails. Nothing else is on the list.
+// word is still checked. Any other banned word on that line still fails. Nothing else is on either list.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -42,7 +43,7 @@ const RULES = {
   ],
 };
 
-// Exact phrases only. Do not add a seventh, and do not match a different casing or a longer word.
+// The six system part names. Do not add another part name here.
 export const SYSTEM_PART_NAMES = Object.freeze([
   "AI Voice Employee",
   "24/7 AI Chatbot",
@@ -52,13 +53,20 @@ export const SYSTEM_PART_NAMES = Object.freeze([
   "Lifetime Value System",
 ]);
 
+// Jess wording the rules pack requires. One exact phrase. Same boundary rule as the part names.
+export const JESS_WORDING = Object.freeze([
+  "an AI phone line",
+]);
+
+const ALLOWED_EXACT_PHRASES = [...SYSTEM_PART_NAMES, ...JESS_WORDING];
+
 const joinedToPhrase = (ch) => ch !== "" && /[\w-]/.test(ch);
 
-// Drop each exact part name, and the spaces against it, before the rules run.
+// Drop each allowlisted phrase, and the spaces against it, before the rules run.
 // Neighbours stay separated by one space, so a banned word outside the phrase is still visible.
 export function omitExactSystemPartNames(text) {
   let out = text;
-  for (const name of SYSTEM_PART_NAMES) {
+  for (const name of ALLOWED_EXACT_PHRASES) {
     let from = 0;
     while (from < out.length) {
       const at = out.indexOf(name, from);
