@@ -8,10 +8,14 @@
 // Exits 1 if anything is found. To allow one line on purpose, put "client-safe: ignore" on it.
 // The same file lives in _Hub/tools (Drive) and in own-build/scripts (GitHub check). Keep them identical.
 //
-// Allowlist: seven exact phrases. Six are the system part names. The seventh is the Jess wording
-// the rules pack requires, "an AI phone line". Matched with the same capital letters, as a whole phrase.
+// Allowlist: seven exact phrases, plus three approved price phrases.
+// Six are the system part names. The seventh is the Jess wording the rules pack requires, "an AI phone line".
+// The approved prices are "£995 to set up", "£99 a month" and "£179 a month".
+// Matched with the same capital letters, as a whole phrase.
 // A letter, digit, underscore or hyphen stuck to either side keeps the phrase in the line, so a longer
-// word is still checked. Any other banned word on that line still fails. Nothing else is on either list.
+// word is still checked. Any other banned word on that line still fails.
+// The price phrases are removed only before the pound rule, so any other £ still fails.
+// Nothing else is on the lists. The _Hub/tools Drive copy will be mirrored later.
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -60,13 +64,20 @@ export const JESS_WORDING = Object.freeze([
 
 const ALLOWED_EXACT_PHRASES = [...SYSTEM_PART_NAMES, ...JESS_WORDING];
 
+// The only £ phrases the pound rule lets through. Do not add another figure here.
+export const APPROVED_PRICE_PHRASES = Object.freeze([
+  "£995 to set up",
+  "£99 a month",
+  "£179 a month",
+]);
+
 const joinedToPhrase = (ch) => ch !== "" && /[\w-]/.test(ch);
 
-// Drop each allowlisted phrase, and the spaces against it, before the rules run.
+// Drop each exact phrase, and the spaces against it.
 // Neighbours stay separated by one space, so a banned word outside the phrase is still visible.
-export function omitExactSystemPartNames(text) {
+export function omitExactPhrases(text, phrases) {
   let out = text;
-  for (const name of ALLOWED_EXACT_PHRASES) {
+  for (const name of phrases) {
     let from = 0;
     while (from < out.length) {
       const at = out.indexOf(name, from);
@@ -88,6 +99,10 @@ export function omitExactSystemPartNames(text) {
     }
   }
   return out;
+}
+
+export function omitExactSystemPartNames(text) {
+  return omitExactPhrases(text, ALLOWED_EXACT_PHRASES);
 }
 
 export function rulesFor(profile = "clockwork") {
@@ -139,7 +154,8 @@ export function problemsOnLine(file, raw, rules) {
   const hits = [];
   for (const r of rules) {
     if (skip(file, r.id)) continue;
-    const m = t.match(r.re);
+    const subject = r.id === "pound" ? omitExactPhrases(t, APPROVED_PRICE_PHRASES) : t;
+    const m = subject.match(r.re);
     if (m) hits.push({ file, rule: r.id, msg: r.msg, found: m[0], text: raw.trim().slice(0, 140) });
   }
   return hits;

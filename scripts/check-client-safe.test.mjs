@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { JESS_WORDING, problemsOnLine, rulesFor, SYSTEM_PART_NAMES } from "./check-client-safe.mjs";
+import { APPROVED_PRICE_PHRASES, JESS_WORDING, problemsOnLine, rulesFor, SYSTEM_PART_NAMES } from "./check-client-safe.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(root, "scripts", "check-client-safe.mjs");
@@ -86,6 +86,39 @@ test("an AI phone line passes, and other casing, a longer word, and banned terms
   assert.deepEqual(ruleIds("page.html", "an AI phone line uses ChatGPT"), ["ai-tool"]);
   assert.deepEqual(ruleIds("page.html", "an AI phone line and then more AI"), ["ai-word"]);
   assert.deepEqual(ruleIds("page.html", "an AI phone line plus live chat"), ["live-chat"]);
+});
+
+test("the three approved price phrases pass the pound rule, and other prices still fail", () => {
+  assert.deepEqual([...APPROVED_PRICE_PHRASES], [
+    "£995 to set up",
+    "£99 a month",
+    "£179 a month",
+  ]);
+  for (const phrase of APPROVED_PRICE_PHRASES) {
+    assert.deepEqual(ruleIds("page.html", phrase), [], phrase);
+  }
+  assert.deepEqual(
+    ruleIds("page.html", "Foundation is £995 to set up, then £99 a month. Or there's no setup fee and it's £179 a month."),
+    [],
+  );
+  assert.deepEqual(ruleIds("page.html", "£99 a month and then £500"), ["pound"]);
+
+  for (const price of [
+    "£1,188",
+    "£197",
+    "£500",
+    "£249",
+    "£549",
+    "£1,995",
+    "£3,495",
+    "£497.50",
+    "£999 a month",
+    "£995 to set upx",
+    "£179 a Month",
+    "£995",
+  ]) {
+    assert.deepEqual(ruleIds("page.html", price), ["pound"], price);
+  }
 });
 
 function runCli(text) {
