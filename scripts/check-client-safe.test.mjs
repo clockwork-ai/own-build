@@ -76,7 +76,10 @@ function runCli(text) {
   const dir = mkdtempSync(path.join(tmpdir(), "client-safe-"));
   const file = path.join(dir, "sample.html");
   writeFileSync(file, text);
-  const result = spawnSync(process.execPath, [script, file], { encoding: "utf8" });
+  // GitHub sets this and the script then prints annotations. The test checks the normal report.
+  const env = { ...process.env };
+  delete env.GITHUB_ACTIONS;
+  const result = spawnSync(process.execPath, [script, file], { encoding: "utf8", env });
   rmSync(dir, { recursive: true, force: true });
   return result;
 }
