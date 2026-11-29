@@ -143,7 +143,7 @@ test("Facebook card: Dale's real re-roof post, with no year, and the photo file 
 });
 
 test("house rules: no long dashes, no pound signs, no live chat, Autopilot not Automation, no prices, no review schema", () => {
-  const foundation = "Foundation is £99 a month, with a 12-month minimum, £1,188 in total. No VAT added. Growth and Autopilot are priced on your call. The price you pay is the one in your written agreement.";
+  const foundation = "Foundation is £995 to set up plus £99 a month, or £179 a month with no setup fee. Both have a 12-month minimum. No VAT added. Growth and Autopilot are priced on your call. The price you pay is the one in your written agreement.";
   for (const html of [render(), render({ daleOn: true, which: { rating: "5.0", count: "143" } })]) {
     const text = html.replace(/<style>[\s\S]*?<\/style>|<script[\s\S]*?<\/script>/g, "");
     assert.equal(text.split(foundation).length - 1, 2);
