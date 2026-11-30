@@ -30,6 +30,8 @@ test("the approved Foundation line is on the terms page, both services price lin
   assert.match(services, /<summary>What does it cost\?<\/summary><p>Foundation is £995 to set up plus £99 a month, or £179 a month with no setup fee\. Both have a 12-month minimum\. No VAT added\. Growth and Autopilot are priced on your call\. The price you pay is the one in your written agreement\. The first conversation is free\.<\/p>/);
   assert.match(home, /<summary>What does it cost\?<\/summary><p>Foundation is £995 to set up plus £99 a month, or £179 a month with no setup fee\. Both have a 12-month minimum\. No VAT added\. Growth and Autopilot are priced on your call\. The price you pay is the one in your written agreement\. You know the full cost before anything starts\.<\/p>/);
   assert.doesNotMatch(services, /No prices here|I don't publish plan prices here|Fixed setup plus a simple monthly plan, priced on your call/);
+  assert.doesNotMatch(services, /Prices on that call, not on this page/);
+  assert.match(services, /what I'd leave alone\. Growth and Autopilot are priced on your call\./);
   assert.doesNotMatch(home, /priced on your free call/);
   const foundationCard = services.slice(services.indexOf(">Foundation<"), services.indexOf(">Growth<"));
   assert.doesNotMatch(foundationCard, /Prices on your free call/);
