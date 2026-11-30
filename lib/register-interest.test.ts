@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { applyBudgetQuestion, BUDGET_QUESTION, budgetQuestionMarkup } from "./budget-question.mjs";
 import { business } from "./business.ts";
 import { knownPage } from "./guard.ts";
 import { validateRegisterInterest } from "./leads.ts";
@@ -15,6 +16,7 @@ const good = {
   website: "no",
   evenings: ["quotes", "paperwork"],
   notes: "",
+  budget: BUDGET_QUESTION.options[0],
 };
 
 test("register interest becomes a normal lead with source register-interest", () => {
@@ -43,6 +45,9 @@ test("register interest needs every required answer", () => {
     [{ ...good, website: "maybe" }, /website/],
     [{ ...good, evenings: [] }, /quotes, chasing or paperwork/],
     [{ ...good, evenings: ["golf"] }, /quotes, chasing or paperwork/],
+    [{ ...good, budget: "" }, /ready to spend/],
+    [{ ...good, budget: undefined }, /ready to spend/],
+    [{ ...good, budget: `${BUDGET_QUESTION.options[0]} please` }, /ready to spend/],
   ];
   for (const [input, error] of cases) {
     const result = validateRegisterInterest(input);
@@ -78,7 +83,67 @@ test("the notice email says it is a Clockwork Flow register interest, with the a
   assert.match(mail.text, /Trade: Plumber/);
   assert.match(mail.text, /Register interest page \(Clockwork Flow early access\)/);
   assert.match(mail.text, /Their answers:\nRegister interest answers \(Clockwork Flow\):\nArea: Stockport/);
+  assert.ok(mail.text.includes(`Ready to spend: ${BUDGET_QUESTION.options[0]}`));
   assert.doesNotMatch(mail.text, /[–—]/);
+});
+
+test("the budget question renders with the question, options and helper from the copy constant", () => {
+  const html = readFileSync("register-interest.html", "utf8");
+  const build = readFileSync("scripts/build.mjs", "utf8");
+  const server = readFileSync("lib/leads.ts", "utf8");
+  for (const part of [BUDGET_QUESTION.question, BUDGET_QUESTION.helper, ...BUDGET_QUESTION.options]) {
+    assert.equal(html.includes(part), false, part);
+    assert.equal(server.includes(part), false, part);
+  }
+  assert.match(build, /applyBudgetQuestion/);
+  assert.match(html, /<!-- BUDGET_QUESTION -->/);
+  assert.match(html, /querySelectorAll\('input\[name="budget"\]'\)/);
+  const markup = budgetQuestionMarkup();
+  const rendered = applyBudgetQuestion(html);
+  assert.ok(rendered.includes(markup));
+  const block = markup;
+  assert.match(block, /aria-describedby="ri-budget-help"/);
+  assert.match(block, /<fieldset\b/);
+  assert.ok(block.includes(`<legend>${BUDGET_QUESTION.question}</legend>`));
+  assert.ok(block.includes(`<small id="ri-budget-help">${BUDGET_QUESTION.helper}</small>`));
+  let at = -1;
+  for (const option of BUDGET_QUESTION.options) {
+    const valueAt = block.indexOf(`value="${option}"`);
+    const labelAt = block.indexOf(`<span>${option}</span>`);
+    assert.ok(valueAt > at, option);
+    assert.ok(labelAt > valueAt, option);
+    at = valueAt;
+  }
+  assert.equal(BUDGET_QUESTION.options.length, 3);
+  assert.match(block, /type="radio"[^>]*name="budget"[^>]*required/);
+  assert.equal(block.match(/type="radio"/g)?.length, BUDGET_QUESTION.options.length);
+  assert.equal(block.indexOf(" required"), block.lastIndexOf(" required"));
+});
+
+test("a submission without the budget answer is rejected", () => {
+  const missing = validateRegisterInterest({ ...good, budget: "" });
+  assert.equal(missing.ok, false);
+  if (!missing.ok) assert.match(missing.error, /ready to spend/);
+  const absent = validateRegisterInterest({ ...good, budget: undefined });
+  assert.equal(absent.ok, false);
+});
+
+test("an unknown budget answer is rejected", () => {
+  const result = validateRegisterInterest({ ...good, budget: "Ask me later" });
+  assert.equal(result.ok, false);
+  if (!result.ok) assert.match(result.error, /ready to spend/);
+});
+
+test("a valid budget answer appears in the notification body", () => {
+  const answer = BUDGET_QUESTION.options[1];
+  const result = validateRegisterInterest({ ...good, budget: answer }, "/register-interest");
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.ok(result.lead.need.includes(`Ready to spend: ${answer}`));
+  assert.ok((result.lead.summary ?? "").includes(`Ready to spend: ${answer}`));
+  const mail = buildLeadEmail("to@example.com", "from@example.com", result.lead, result.lead.summary ?? "");
+  assert.ok(mail.text.includes(`Ready to spend: ${answer}`));
+  assert.equal(mail.to, "to@example.com");
 });
 
 test("chat leads keep their old email wording", () => {

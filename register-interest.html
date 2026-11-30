@@ -38,6 +38,10 @@
   .ri-form input:focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; border-color: transparent; }
   .ri-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .ri-set { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ri-set--ask legend { text-transform: none; letter-spacing: 0; font: 500 1.05rem/1.45 var(--sc-font-body); color: var(--sc-ink); }
+  .ri-set--ask .ri-opts { flex-direction: column; align-items: stretch; }
+  .ri-set--ask .ri-opt { max-width: 100%; }
+  .ri-set--ask .ri-opt span { width: 100%; justify-content: flex-start; white-space: normal; line-height: 1.35; padding: 12px 18px; text-align: left; }
   .ri-opts { display: flex; flex-wrap: wrap; gap: 10px; }
   .ri-opt { position: relative; }
   .ri-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -172,6 +176,7 @@
               <label class="ri-opt"><input type="checkbox" name="evenings" value="paperwork"><span>Paperwork</span></label>
             </div>
           </fieldset>
+          <!-- BUDGET_QUESTION -->
           <div class="ri-field">
             <label for="ri-notes">Anything else? <span style="text-transform:none;letter-spacing:0;color:var(--sc-ink-soft)">(optional)</span></label>
             <input type="text" id="ri-notes" name="notes" maxlength="140">
@@ -260,13 +265,16 @@
       name: val('name'), trade: val('trade'), area: val('area'),
       mobile: val('mobile'), email: val('email'),
       website: val('website'), evenings: f.getAll('evenings').map(String), notes: val('notes'),
+      budget: val('budget'),
     };
+    const budgetAnswers = [...form.querySelectorAll('input[name="budget"]')].map((input) => input.value);
     if (lead.name.length < 2) return show('Add your first name.');
     if (lead.trade.length < 2) return show('Add your trade.');
     if (lead.area.length < 2) return show('Add the town or area you work in.');
     if (!(lead.mobile && isMobile(lead.mobile)) && !(lead.email && isEmail(lead.email))) return show('Add a mobile number or an email address.');
     if (!lead.website) return show('Say whether you have a website.');
     if (!lead.evenings.length) return show('Pick at least one of quotes, chasing or paperwork.');
+    if (!budgetAnswers.includes(lead.budget)) return show("Say whether you're ready to spend on it.");
 
     btn.disabled = true;
     btn.textContent = 'Sending…';

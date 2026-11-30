@@ -3,9 +3,10 @@ import path from "node:path";
 import { build } from "esbuild";
 import { tarnhaleFiles, manifestSource } from "./tarnhale-manifest.mjs";
 import { demoSites, sitesSource } from "./demo-sites.mjs";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { buildHome } from "./home-build.mjs";
 import { writeWebsiteLaunchTerms } from "./website-launch-terms.mjs";
+import { applyBudgetQuestion } from "../lib/budget-question.mjs";
 
 const root = process.cwd();
 const publicDir = path.join(root, "public");
@@ -55,3 +56,7 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 
 // Homepage switches: headline, Website Check target, Dale block and his live Which? figures.
 await buildHome(publicDir);
+
+// Budget question copy lives in lib/budget-question.mjs. The built page reads it from there.
+const registerPage = path.join(publicDir, "register-interest.html");
+await writeFile(registerPage, applyBudgetQuestion(await readFile(registerPage, "utf8")));
